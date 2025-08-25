@@ -53,10 +53,10 @@ function App() {
  <div className="query">
       <span>For Any Query</span>
       <span className="number">
-        <p>9559983740 (Arpit Pandey)</p>
-        <p>6387034769 (Mohd Ziya)</p>
+       <span className="quadname">Arpit<p> 9559983740</p></span> 
+         <span className="quadname1">Ziya<p>    6387034769</p></span>
       </span>
-      </div>
+</div>
     
     </div>
     </Router>

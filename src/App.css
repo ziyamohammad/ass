@@ -9,22 +9,40 @@
 .query{
   
   display:flex;
+  width:500px;
   align-items: center;
+  justify-content: space-around;
   margin-top:10px;
  background-color: rgba(0, 0, 0, 0.4);
-    border: 3px solid rgba(250, 250, 250, 0.4);
+    border: 1px solid rgba(250, 250, 250, 0.4);
     backdrop-filter: blur(24px);/* transparent background */
   border-radius: 16px;
-  padding:5px;
+  padding:10px 10px 10px 10px;
   color: white;
-  gap:20px;
+  gap:10px;
   z-index:100;
   font-size:14px;
+   font-family: "League Spartan", sans-serif;
 }
 .number{
   display: flex;
-  gap: 10px;
-  
+  width:auto;
+  align-items:left;
+  gap:10px;
+}
+.quadname{
+  display:flex;
+  flex-direction: row;
+  align-items: left;
+  width:auto;
+  gap:10px;
+}
+.quadname1{
+  display:flex;
+  flex-direction: row;
+  align-items: left;
+  width:auto;
+  gap:10px;
 }
 .handleCaptcha{
   display: flex;
@@ -134,7 +152,7 @@ margin-bottom:20px;
     color: aliceblue;
     padding: 50px;
     background-color:rgba(0,0,0,0.4);
-  border: 3px solid rgba(250,250,250,0.4);
+  border: 1px solid rgba(250,250,250,0.4);
   backdrop-filter: blur(24px);
   border-radius: 16px;
   

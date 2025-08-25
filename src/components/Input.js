@@ -8,7 +8,7 @@ import ReCAPTCHA from 'react-google-recaptcha';
 const Input = ({handleevent}) => {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
- 
+ const recaptchaRef = useRef();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [branch, setBranch] = useState('');
@@ -18,9 +18,9 @@ const Input = ({handleevent}) => {
   const [studentNumber, setStudentNumber] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
-const [captchaSize, setCaptchaSize] = useState('');
+
  const[domain,setDomain]=useState("")
- const containerRef = useRef(null);
+ 
  const [captchaToken, setCaptchaToken] = useState('');
 
 
@@ -30,26 +30,27 @@ const [captchaSize, setCaptchaSize] = useState('');
     branch: /^[A-Za-z\s()]+$/,
     email: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
     mobile: /^[6-9][0-9]{9}$/, 
-    studentNumber: /^[0-9]{5,8}$/,
+    studentNumber: /^23\d{3,8}$/,   // ✅ must start with 24 + 5–8 digits
+    univRoll: /^23\d{10,13}$/  
   };
-  const handleCaptcha = async(token) => {
-    setCaptchaToken(token);
-     try {
-     await axios.post("https://register.mlcoe.tech/api/v1/student/validate", {recaptchaValue:token},{withCredentials:true});
-  } catch (err) {
-    console.error("Captcha verification failed:", err.response?.data || err.message);
-  }
-  };
+  // const handleCaptcha = async(token) => {
+  //   setCaptchaToken(token);
+  //    try {
+  //    await axios.post("http://localhost:5000/api/v1/student/validate", {recaptchaValue:token},{withCredentials:true});
+  // } catch (err) {
+  //   console.error("Captcha verification failed:", err.response?.data || err.message);
+  // }
+  // };
 
-  useEffect(() => {
-    // Run only once on mount
-    const containerWidth = containerRef.current?.offsetWidth || window.innerWidth;
-    if (containerWidth < 564) {
-      setCaptchaSize("compact");
-    } else {
-      setCaptchaSize("normal");
-    }
-  }, []); // ✅ empty dependency → runs on
+  // useEffect(() => {
+  //   // Run only once on mount
+  //   const containerWidth = containerRef.current?.offsetWidth || window.innerWidth;
+  //   if (containerWidth < 564) {
+  //     setCaptchaSize("compact");
+  //   } else {
+  //     setCaptchaSize("normal");
+  //   }
+  // }, []); // ✅ empty dependency → runs on
 
 
  const validateField = (field, value) => {
@@ -60,14 +61,15 @@ const [captchaSize, setCaptchaSize] = useState('');
   }
 
 
-  if (field === "studentNumber" &&  value.startsWith("24")){
-    setErrors((prev) => ({ ...prev, studentNumber: "Student number must start with 24" }));
-    return;
-  }
-  if (field === "univRoll" &&  value.startsWith("24")){
-    setErrors((prev) => ({ ...prev, univRoll: "Student Roll number must start with 24" }));
-    return;
-  }
+  if (field === "studentNumber" && !(value.startsWith("24") || value.startsWith("23"))) {
+  setErrors((prev) => ({ ...prev, studentNumber: "Student number must start with  24" }));
+  return;
+}
+
+if (field === "univRoll" && !(value.startsWith("24") || value.startsWith("23"))) {
+  setErrors((prev) => ({ ...prev, univRoll: "University roll must start with  24" }));
+  return;
+}
 
  
   setErrors((prev) => {
@@ -116,6 +118,40 @@ const [captchaSize, setCaptchaSize] = useState('');
     return;
   }
 
+  if (recaptchaRef.current) {
+      try {
+        const token = await recaptchaRef.current.executeAsync();
+        if (!token) {
+          toast.error("reCAPTCHA verification failed. Please try again.");
+          return;
+        }
+        setCaptchaToken(token);
+        
+        // Validate reCAPTCHA with backend
+        const captchaResponse = await axios.post(`https://register.mlcoe.tech/api/v1/student/validate`, {
+          recaptchaValue: token
+        });
+        
+        if (!captchaResponse.data.success) {
+          toast.error("Security verification failed. Please try again.");
+          recaptchaRef.current.reset();
+          return;
+        }
+      } catch (captchaError) {
+        console.error("reCAPTCHA error:", captchaError);
+        toast.error("Security verification failed. Please try again.");
+        if (recaptchaRef.current) {
+          recaptchaRef.current.reset();
+        }
+        return;
+      }
+    } else {
+      toast.error("Security verification not loaded. Please refresh and try again.");
+      return;
+    }
+
+    setLoading(false);
+
   try {
     setLoading(true);
 
@@ -139,6 +175,8 @@ const [captchaSize, setCaptchaSize] = useState('');
       { withCredentials: true } // needed for session-based OTP
     );
 
+    handleevent(email)
+
     toast.success("Form submitted successfully! 🎉");
     setTimeout(() => {
       navigate("/verify");
@@ -156,20 +194,27 @@ const [captchaSize, setCaptchaSize] = useState('');
     setDomain("");
 
   } catch (error) {
-    console.error("Registration error:", error);
-    if (error.response?.data?.message) {
-      toast.error(error.response.data.message);
-    } else {
-      toast.error("An error occurred. Please try again.");
-    }
-  } finally {
-    setLoading(false);
+  console.error("Registration error:", error);
+
+  if (error.response?.data) {
+    const backendMessage = 
+      error.response.data.message || 
+      error.response.data.error || 
+      JSON.stringify(error.response.data);
+    toast.error(backendMessage);
+  } else if (error.request) {
+    toast.error("No response from server. Please check your internet or backend.");
+  } else {
+    toast.error(error.message || "Unexpected error occurred.");
   }
+} finally {
+  setLoading(false);   // ✅ moved outside
+}
 };
 
 
   return (
-    <div className="inputcontainer" ref={containerRef}>
+    <div className="inputcontainer">
       <form>
         <div className="name">
           <label htmlFor="name">Name</label>
@@ -247,6 +292,7 @@ const [captchaSize, setCaptchaSize] = useState('');
             onBlur={(e) => validateField("univRoll", e.target.value)}
             required
           />
+          {errors.univRoll && <small className="error">{errors.univRoll}</small>} 
         </div>
 
         <div className="input1">
@@ -290,9 +336,7 @@ const [captchaSize, setCaptchaSize] = useState('');
             onBlur={(e) => validateField("studentNumber", e.target.value)}
             required
           />
-          {errors.studentNumber && (
-            <small className="error">{errors.studentNumber}</small>
-          )}
+         {errors.studentNumber && <small className="error">{errors.studentNumber}</small>}
         </div>
 
         <div className="input">
@@ -320,13 +364,42 @@ const [captchaSize, setCaptchaSize] = useState('');
           />
           {errors.mobile && <small className="error">{errors.mobile}</small>}
         </div>
-        <div className="handleCaptcha" >
-<ReCAPTCHA
-        sitekey="6LfZSKgrAAAAAC4TqAYwouSIUC1ACsattTPVy22f"
-        onChange={handleCaptcha}
-        size={captchaSize}
-      />
-      </div>
+     <ReCAPTCHA
+  key="register-recaptcha"
+  ref={recaptchaRef}
+  size="invisible"
+  sitekey="6Lek_LArAAAAAL-QDhVKjDsb1wXQXaDxKmkiIpWZ"
+  onChange={(token) => setCaptchaToken(token)}
+/>
+        
+        {/* reCAPTCHA Privacy Notice */}
+        <div style={{
+          fontSize: '12px',
+          color: '#999',
+          textAlign: 'center',
+          margin: '10px 0',
+          lineHeight: '1.4'
+        }}>
+          This site is protected by reCAPTCHA and the Google{' '}
+          <a 
+            href="https://policies.google.com/privacy" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            style={{ color: '#9E4084', textDecoration: 'underline' }}
+          >
+            Privacy Policy
+          </a>
+          {' '}and{' '}
+          <a 
+            href="https://policies.google.com/terms" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            style={{ color: '#9E4084', textDecoration: 'underline' }}
+          >
+            Terms of Service
+          </a>
+          {' '}apply.
+        </div>
      <button
           onClick={handleClick}
           type="submit"
